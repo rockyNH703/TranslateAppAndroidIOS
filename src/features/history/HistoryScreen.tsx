@@ -20,6 +20,7 @@ import { SearchField } from '@/components/ui/SearchField';
 import { EmptyState } from '@/components/ui/States';
 import { Text } from '@/components/ui/Text';
 import { showToast } from '@/components/ui/Toast';
+import { clearSpeechCache } from '@/services/speech/tts';
 import { useHistory } from '@/store/history';
 import { useSettings } from '@/store/settings';
 import { makeStyles } from '@/theme/makeStyles';
@@ -46,6 +47,7 @@ function confirmClearAll(): void {
       style: 'destructive',
       onPress: () => {
         useHistory.getState().clear();
+        clearSpeechCache();
         showToast('History cleared');
       },
     },

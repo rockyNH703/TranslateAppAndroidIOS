@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { ArrowLeftRight, ArrowRight, Icon, Keyboard, MessagesSquare, X, type LucideIcon } from '@/components/icons';
 import { IconButton } from '@/components/ui/Button';
@@ -42,11 +42,14 @@ function typeInstead(spoken: string): void {
  * "Detect language" falls back to the first of the person's languages.
  */
 export function VoiceScreen() {
+  const { listen } = useLocalSearchParams<{ listen?: string }>();
   const source = useSettings((state) => state.source);
   const myLanguages = useSettings((state) => state.myLanguages);
   const language = concreteSource(source, myLanguages);
+  // On web any page can link here with listen=1 (+native-intent runs only on iOS and Android), so it waits for a tap.
+  const listenOnOpen = listen === '1' && Platform.OS !== 'web';
   // A new spoken language starts a fresh session: the old transcript belongs to the old language.
-  return <VoiceSession key={language} language={language} canSwap={source !== 'auto'} />;
+  return <VoiceSession key={language} language={language} canSwap={source !== 'auto'} listenOnOpen={listenOnOpen} />;
 }
 
 /** Keeps one history entry per visit: when more speech extends the transcript, its entry replaces the shorter one. */
@@ -74,19 +77,21 @@ function useRecordVoice(result: TranslateResult | undefined, sourceText: string,
 interface VoiceSessionProps {
   language: LanguageCode;
   canSwap: boolean;
+  /** True only when an in-app microphone tap opened the screen (`listen=1`); links cannot set it (+native-intent). */
+  listenOnOpen: boolean;
 }
 
-function VoiceSession({ language, canSwap }: VoiceSessionProps) {
+function VoiceSession({ language, canSwap, listenOnOpen }: VoiceSessionProps) {
   const styles = useStyles();
   const target = useSettings((state) => state.target);
   const formal = useSettings((state) => state.formal);
   const { status, transcript, interim, canAskAgain, errorMessage, start, stop } = useRecognizer({ language });
   const listening = status === 'listening';
 
-  // The person tapped a microphone to get here, so listening starts at once.
+  // The person tapped a microphone to get here, so listening starts at once; otherwise it waits for a tap.
   useEffect(() => {
-    void start();
-  }, [start]);
+    if (listenOnOpen) void start();
+  }, [listenOnOpen, start]);
   useEffect(() => stopSpeaking, []);
 
   const request: TranslateRequest | null = transcript

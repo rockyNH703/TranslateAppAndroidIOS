@@ -19,6 +19,10 @@ jest.mock('expo-sqlite/kv-store', () => {
   return { __esModule: true, default: Storage, Storage };
 });
 
+jest.mock('expo-sqlite', () => ({
+  openDatabaseAsync: jest.fn(async () => ({ execAsync: jest.fn(async () => {}), closeAsync: jest.fn(async () => {}) })),
+}));
+
 jest.mock('expo-speech', () => ({
   speak: jest.fn(),
   stop: jest.fn(),

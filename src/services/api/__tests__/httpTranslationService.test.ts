@@ -84,14 +84,34 @@ describe('gateway adapter (contract v1)', () => {
     [502, 'upstream_unavailable', 'server'],
     [504, 'upstream_timeout', 'timeout'],
   ])('maps HTTP %i %s to the app error %s', async (status, serverCode, code) => {
-    const { fetchImpl } = fakeFetch({ status, body: { error: { code: serverCode, message: 'x', retry_after: 3 } } });
-    const service = createHttpTranslationService(config, { getToken: async () => TOKEN, fetchImpl });
+    // Twice: a 401 is retried once with a new session before it is reported.
+    const reply = { status, body: { error: { code: serverCode, message: 'x', retry_after: 3 } } };
+    const { fetchImpl } = fakeFetch(reply, reply);
+    const service = createHttpTranslationService(config, {
+      getToken: async () => TOKEN,
+      onTokenExpired: async () => undefined,
+      fetchImpl,
+    });
     await expect(service.translate({ text: 'Hello', source: 'en', target: 'es' })).rejects.toMatchObject({
       code,
       serverCode,
       status,
       retryAfterMs: 3000,
     });
+  });
+
+  it('starts a new session once when the gateway rejects the token (plain 401), then retries', async () => {
+    const { fetchImpl, calls } = fakeFetch(
+      { status: 401, body: { error: { code: 'unauthorized', message: 'Invalid session token.' } } },
+      ok({ translation: 'Hola', source: 'en', target: 'es' }),
+    );
+    const onTokenExpired = jest.fn(async () => undefined);
+    const service = createHttpTranslationService(config, { getToken: async () => TOKEN, onTokenExpired, fetchImpl });
+    await expect(service.translate({ text: 'Hello', source: 'en', target: 'es' })).resolves.toMatchObject({
+      text: 'Hola',
+    });
+    expect(onTokenExpired).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(2);
   });
 
   it('does not call the network without a gateway URL', async () => {

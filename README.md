@@ -101,8 +101,8 @@ cd android
 ```
 
 `-PreactNativeArchitectures=arm64-v8a` makes a smaller phone-only test APK. Local release builds are signed with the
-debug keystore (testing only). For the Play Store use EAS (below) or an upload keystore configured per the React
-Native "Publishing to Google Play" guide.
+public debug keystore, so anyone could sign an update that replaces them: keep them on your own test devices and give
+testers and stores only EAS builds (below), which EAS signs with the project's own credentials.
 
 ### Android and iOS with EAS (cloud)
 
@@ -118,6 +118,14 @@ npx eas-cli@latest submit -p ios                               # TestFlight / Ap
 
 To run on your own iPhone without the store: `npx eas-cli@latest device:create`, then an internal iOS build, or a
 TestFlight build from the `production` profile.
+
+EAS builds run in demo mode until they know the gateway's address. Once the gateway is deployed over HTTPS, set it
+for each environment (it is a public address, not a secret; never put the provider key in the app):
+
+```bash
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://<gateway-host> --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://<gateway-host> --environment production --visibility plaintext
+```
 
 ### iOS (local, macOS only)
 

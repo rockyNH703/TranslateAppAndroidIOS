@@ -84,7 +84,12 @@ export function SourceInputCard({ detectedSource }: SourceInputCardProps) {
           style={styles.counter}>
           {count} / {max}
         </Text>
-        <IconButton icon={Mic} label="Voice translation" variant="ghost" onPress={() => router.push('/voice')} />
+        <IconButton
+          icon={Mic}
+          label="Voice translation"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/voice', params: { listen: '1' } })}
+        />
         {text ? (
           <IconButton
             icon={X}

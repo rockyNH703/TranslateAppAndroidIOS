@@ -48,6 +48,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.SYSTEM_ALERT_WINDOW',
+      // Merged in by androidx.biometric (expo-secure-store); the app never asks for biometric unlock.
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
     ],
   },
   web: {
@@ -110,13 +113,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sqlite',
-    'expo-secure-store',
+    // No Face ID string: tokens are stored without biometric unlock (SEC-CB2-013).
+    ['expo-secure-store', { faceIDPermission: false }],
     'expo-localization',
     [
       'expo-speech-recognition',
       {
-        microphonePermission: 'Allow $(PRODUCT_NAME) to use the microphone so it can translate what you say.',
-        speechRecognitionPermission: 'Allow $(PRODUCT_NAME) to turn your speech into text for translation.',
+        // Say where the audio goes (SEC-CB2-004): the live recognizer streams it to the translation service.
+        microphonePermission:
+          'Allow $(PRODUCT_NAME) to use the microphone to translate what you say. Your speech is turned into text by the translation service or by Apple speech recognition.',
+        speechRecognitionPermission:
+          'Allow $(PRODUCT_NAME) to turn your speech into text with Apple speech recognition, on this iPhone when it supports that.',
         androidSpeechServicePackages: ['com.google.android.googlequicksearchbox', 'com.google.android.as'],
       },
     ],

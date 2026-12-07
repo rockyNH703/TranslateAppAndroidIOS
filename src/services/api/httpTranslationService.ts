@@ -53,8 +53,11 @@ export function fromProviderLanguage(code: string): LanguageCode {
 export interface HttpServiceOptions {
   /** Session token provider; defaults to the gateway session (created/refreshed on demand). */
   getToken?: () => Promise<string>;
-  /** Called after a 401 token_expired so the next getToken() starts a new session. */
-  onTokenExpired?: () => Promise<void>;
+  /**
+   * Called with the refused token after a 401 (token_expired or a token the gateway rejects) so the next getToken()
+   * starts a new session; a newer session started meanwhile by another request is kept.
+   */
+  onTokenExpired?: (rejectedToken: string) => Promise<void>;
   fetchImpl?: typeof fetch;
 }
 
@@ -62,23 +65,22 @@ export function createHttpTranslationService(config: AppConfig, options: HttpSer
   const getToken = options.getToken ?? (() => ensureSessionToken(options.fetchImpl));
   const onTokenExpired = options.onTokenExpired ?? invalidateSession;
 
-  /** One authenticated call; on a 401 token_expired, refresh the session once and retry. */
+  /**
+   * One authenticated call. On any 401, start a new session once and retry: besides token_expired, the gateway answers
+   * `unauthorized` to a token it can no longer verify, e.g. after its signing secret is rotated (SEC-CB2-010).
+   */
   async function call<T>(request: Omit<JsonRequest<T>, 'baseUrl' | 'headers' | 'fetchImpl'>): Promise<T> {
     const baseUrl = config.apiBaseUrl;
     if (!baseUrl) throw new ApiError('not_configured', 'EXPO_PUBLIC_API_BASE_URL (gateway URL) is not set');
-    const send = async () =>
-      requestJson({
-        ...request,
-        baseUrl,
-        headers: { Authorization: `Bearer ${await getToken()}` },
-        fetchImpl: options.fetchImpl,
-      });
+    const send = (token: string) =>
+      requestJson({ ...request, baseUrl, headers: { Authorization: `Bearer ${token}` }, fetchImpl: options.fetchImpl });
+    const token = await getToken();
     try {
-      return await send();
+      return await send(token);
     } catch (error) {
-      if (isApiError(error) && error.serverCode === 'token_expired') {
-        await onTokenExpired();
-        return send();
+      if (isApiError(error) && (error.status === 401 || error.serverCode === 'token_expired')) {
+        await onTokenExpired(token);
+        return send(await getToken());
       }
       throw error;
     }

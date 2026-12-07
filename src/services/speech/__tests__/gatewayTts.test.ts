@@ -279,6 +279,19 @@ describe('gateway text-to-speech', () => {
     expect(usePlayback.getState().playingId).toBeNull();
   });
 
+  it('writes nothing when the cache is cleared while the audio is still arriving', async () => {
+    let resolve: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    speak({ id: 'a', text: 'Clear me mid-air', language: 'en' });
+    await flush();
+    clearSpeechCache();
+    resolve(audioResponse());
+    await flush();
+    expect(fileSystem.__files.size).toBe(0);
+    expect(audio.__players).toHaveLength(0);
+    expect(Speech.speak).not.toHaveBeenCalled();
+  });
+
   it('refuses oversized audio and uses the device voice', async () => {
     fetchMock.mockResolvedValueOnce(audioResponse(MP3, { 'Content-Length': String(MAX_AUDIO_BYTES + 1) }));
     speak({ id: 'a', text: 'Huge', language: 'en' });

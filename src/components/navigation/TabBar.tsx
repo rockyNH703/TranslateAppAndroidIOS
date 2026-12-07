@@ -46,7 +46,7 @@ function MicButton() {
         accessibilityHint="Opens the microphone to translate what you say"
         onPress={() => {
           haptic('light');
-          router.push('/voice');
+          router.push({ pathname: '/voice', params: { listen: '1' } });
         }}
         style={({ pressed }) => [styles.mic, pressed && styles.micPressed]}
         testID="tab-mic">

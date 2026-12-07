@@ -23,6 +23,8 @@ export const TTS_TIMEOUT_MS = 20_000;
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 export const MAX_CACHED_FILES = 200;
 const CACHE_DIR = 'tts';
+/** Bumped by deleteSpeechCache, so audio still arriving from before a clear is never written to the phone. */
+let cacheEpoch = 0;
 
 export interface GatewaySpeechRequest {
   text: string;
@@ -36,7 +38,8 @@ export interface GatewayTtsOptions {
   cache?: boolean;
   fetchImpl?: typeof fetch;
   getToken?: () => Promise<string>;
-  onTokenExpired?: () => Promise<void>;
+  /** Called with the refused token so a newer session started meanwhile is kept. */
+  onTokenExpired?: (rejectedToken: string) => Promise<void>;
 }
 
 export interface SpeechFile {
@@ -85,6 +88,7 @@ function pruneCache(directory: Directory): void {
 
 /** Deletes every stored speech file (Erase all, Clear history, history turned off). */
 export function deleteSpeechCache(): void {
+  cacheEpoch += 1;
   stopGatewayAudio();
   try {
     const { Directory: DirectoryRef, Paths } = loadFileSystem();
@@ -144,11 +148,12 @@ const isAuthFailure = (error: unknown) =>
 async function fetchSpeech(request: GatewaySpeechRequest, options: GatewayTtsOptions): Promise<ArrayBuffer> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const getToken = options.getToken ?? (() => ensureSessionToken(options.fetchImpl));
+  const token = await getToken();
   try {
-    return await postTts(request, await getToken(), fetchImpl);
+    return await postTts(request, token, fetchImpl);
   } catch (error) {
     if (!isAuthFailure(error)) throw error;
-    await (options.onTokenExpired ?? invalidateSession)();
+    await (options.onTokenExpired ?? invalidateSession)(token);
     return postTts(request, await getToken(), fetchImpl);
   }
 }
@@ -164,7 +169,10 @@ export async function gatewaySpeechFile(
   const name = cache ? cacheFileName(request) : `once-${Date.now()}-${hashKey(request.text)}.mp3`;
   const file = new FileRef(directory, name);
   if (cache && file.exists) return { file, transient: false };
+  const epoch = cacheEpoch;
   const bytes = await fetchSpeech(request, options);
+  // Cleared while the audio was arriving (Clear history, Erase all): keep nothing on the phone.
+  if (epoch !== cacheEpoch) throw new ApiError('cancelled', 'Speech audio was cleared before it arrived');
   await file.write(new Uint8Array(bytes));
   if (cache) pruneCache(directory);
   return { file, transient: !cache };

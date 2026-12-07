@@ -63,6 +63,15 @@ describe('gateway session', () => {
     expect(useCredentials.getState().token).toBeNull();
   });
 
+  it('keeps a newer session when an older refused token is reported late', async () => {
+    const { fetchImpl } = sessionFetch(['tok-1']);
+    await ensureSessionToken(fetchImpl, NOW);
+    await invalidateSession('tok-0');
+    expect(useCredentials.getState().token).toBe('tok-1');
+    await invalidateSession('tok-1');
+    expect(useCredentials.getState().token).toBeNull();
+  });
+
   it('builds version-4 UUIDs', () => {
     expect(randomUuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(randomUuid()).not.toBe(randomUuid());

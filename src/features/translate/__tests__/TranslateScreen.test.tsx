@@ -76,7 +76,7 @@ describe('TranslateScreen', () => {
 
     expect(screen.getByRole('header', { name: 'Translate' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Voice' }));
-    expect(router.push).toHaveBeenCalledWith('/voice');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/voice', params: { listen: '1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Conversation' }));
     expect(router.push).toHaveBeenCalledWith('/conversation');
     await fireEvent.press(screen.getByRole('button', { name: 'Phrasebooks' }));

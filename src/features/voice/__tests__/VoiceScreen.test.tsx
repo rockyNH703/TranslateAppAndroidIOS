@@ -29,6 +29,8 @@ jest.mock('expo-router', () => ({
     dismissTo: jest.fn(),
     canGoBack: jest.fn(() => true),
   },
+  // In-app microphone taps open the screen with listen=1 (see the link test for the other case).
+  useLocalSearchParams: jest.fn(() => ({ listen: '1' })),
 }));
 
 interface RecognitionMock {
@@ -104,6 +106,22 @@ describe('VoiceScreen', () => {
     await unmount();
     expect(recognizer.abort).toHaveBeenCalled();
     expect(Speech.stop).toHaveBeenCalled();
+  });
+
+  it('waits for a tap when a link opened it, so a link cannot turn the microphone on', async () => {
+    const params = jest.requireMock<{ useLocalSearchParams: jest.Mock }>('expo-router').useLocalSearchParams;
+    params.mockImplementation(() => ({}));
+    try {
+      await renderVoice();
+
+      await act(async () => {});
+      expect(recognizer.start).not.toHaveBeenCalled();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Speak English' }));
+      await waitFor(() => expect(recognizer.start).toHaveBeenCalled());
+    } finally {
+      params.mockImplementation(() => ({ listen: '1' }));
+    }
   });
 
   it('translates the final phrase into the target language and keeps it in history', async () => {

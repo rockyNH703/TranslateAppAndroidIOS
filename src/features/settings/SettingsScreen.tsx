@@ -16,6 +16,7 @@ import { queryClient } from '@/lib/queryClient';
 import { getTranslationService, useServiceMode, type ServiceMode } from '@/services/api/translationService';
 import type { ServiceCapabilities } from '@/services/api/types';
 import { clearSession } from '@/services/credentials';
+import { clearSpeechCache } from '@/services/speech/tts';
 import { clearAllStorage } from '@/services/storage/kv';
 import { useConversation } from '@/store/conversation';
 import { useDraft } from '@/store/draft';
@@ -33,6 +34,16 @@ const APP_NAME = Constants.expoConfig?.name ?? 'Translate';
 /** numberOfLines 0 means no limit: row titles wrap at 320pt and at large text sizes instead of being cut off. */
 const WRAP = 0;
 const VERSION = Constants.expoConfig?.version ?? null;
+
+/** Where the person's words go (SEC-CB2-004). Facts only; the privacy policy itself has to come from the owner. */
+const LIVE_DATA_NOTE =
+  'What you type and say is sent over an encrypted connection to the TranslateApp service to be translated. With ' +
+  "Keep speech on this phone, speech goes to your phone's speech service (Apple or Google) instead, and stays on " +
+  'the phone only where the phone supports that. History and saved phrases stay on this phone.';
+const DEMO_DATA_NOTE =
+  "Demo mode: what you type does not leave this phone. Speech is turned into text by your phone's speech service " +
+  '(Apple or Google), on the phone only where the phone supports that and Keep speech on this phone is on. History ' +
+  'and saved phrases stay on this phone.';
 
 type RateKey = keyof typeof SPEECH_RATES;
 const RATE_KEYS = Object.keys(SPEECH_RATES) as RateKey[];
@@ -74,6 +85,7 @@ function confirmClearHistory() {
       style: 'destructive',
       onPress: () => {
         useHistory.getState().clear();
+        clearSpeechCache();
         showToast('History cleared');
       },
     },
@@ -87,9 +99,14 @@ async function eraseAllData(): Promise<void> {
   useDraft.getState().clear();
   useConversation.getState().reset();
   queryClient.clear();
+  clearSpeechCache();
   await clearSession().catch((error: unknown) => logWarn('Could not end the translation service session', error));
-  await clearAllStorage();
-  useSettings.getState().reset();
+  try {
+    await clearAllStorage();
+  } finally {
+    // Preferences go even if compacting the file failed; the caller still reports the failure.
+    useSettings.getState().reset();
+  }
 }
 
 function confirmEraseAll() {
@@ -232,6 +249,9 @@ export function SettingsScreen() {
           onPress={confirmEraseAll}
         />
       </ListGroup>
+      <Text variant="caption" tone="muted" style={styles.note}>
+        {mode === 'http' ? LIVE_DATA_NOTE : DEMO_DATA_NOTE}
+      </Text>
 
       <SectionHeader title="About" />
       <ListGroup>
@@ -258,5 +278,6 @@ export function SettingsScreen() {
 }
 
 const useStyles = makeStyles(() => ({
+  note: { marginTop: 8 },
   footer: { marginTop: 28 },
 }));

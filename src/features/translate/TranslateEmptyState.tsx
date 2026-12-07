@@ -32,7 +32,12 @@ export function TranslateEmptyState() {
   return (
     <View>
       <View style={styles.tiles}>
-        <QuickTile icon={Mic} label="Voice" hint="Translate what you say" onPress={() => router.push('/voice')} />
+        <QuickTile
+          icon={Mic}
+          label="Voice"
+          hint="Translate what you say"
+          onPress={() => router.push({ pathname: '/voice', params: { listen: '1' } })}
+        />
         <QuickTile
           icon={MessagesSquare}
           label="Conversation"

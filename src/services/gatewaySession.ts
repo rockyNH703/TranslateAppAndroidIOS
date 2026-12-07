@@ -81,8 +81,12 @@ export async function ensureSessionToken(fetchImpl?: typeof fetch, now: number =
   return inFlight;
 }
 
-/** After a 401 token_expired: forget the token so the next call starts a new session. */
-export async function invalidateSession(): Promise<void> {
+/**
+ * After a 401: forget the token so the next call starts a new session. Given the refused token, it only clears that
+ * one: when two requests fail together, the second must not throw away the session the first has just started.
+ */
+export async function invalidateSession(rejectedToken?: string): Promise<void> {
+  if (rejectedToken !== undefined && useCredentials.getState().token !== rejectedToken) return;
   await clearSession().catch((error: unknown) => {
     logWarn('Could not clear the gateway session', error);
     useCredentials.setState({ token: null, expiresAt: null });
