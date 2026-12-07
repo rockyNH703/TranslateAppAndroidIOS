@@ -8,7 +8,8 @@ import { logWarn } from '@/utils/log';
 
 import { ApiError } from './api/errors';
 import { requestJson } from './api/httpClient';
-import { clearSession, saveSession, useCredentials } from './credentials';
+import { saveSession, useCredentials } from './credentials';
+import { deleteSecret } from './secureStore';
 
 /**
  * Gateway session (contract v1, F:\TranslateAppGateway\contract\api.ts):
@@ -87,8 +88,9 @@ export async function ensureSessionToken(fetchImpl?: typeof fetch, now: number =
  */
 export async function invalidateSession(rejectedToken?: string): Promise<void> {
   if (rejectedToken !== undefined && useCredentials.getState().token !== rejectedToken) return;
-  await clearSession().catch((error: unknown) => {
-    logWarn('Could not clear the gateway session', error);
-    useCredentials.setState({ token: null, expiresAt: null });
-  });
+  // In memory first and synchronously: an overlapping 401 then sees the token gone, and nothing after the await can
+  // wipe a session minted meanwhile. shortcut: that new session may lose its keychain copy (memory keeps it; the
+  // next launch starts another), acceptable for a 15-minute anonymous token.
+  useCredentials.setState({ token: null, expiresAt: null });
+  await deleteSecret('gateway.session').catch((error: unknown) => logWarn('Could not clear the gateway session', error));
 }

@@ -43,6 +43,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // History and saved phrases stay on this phone (Settings › Privacy): no Google Drive backup or device transfer.
+    allowBackup: false,
     // The speech plugin adds RECORD_AUDIO; haptics need VIBRATE. Nothing else is needed.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',

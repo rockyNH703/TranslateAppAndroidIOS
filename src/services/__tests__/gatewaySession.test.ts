@@ -72,6 +72,23 @@ describe('gateway session', () => {
     expect(useCredentials.getState().token).toBeNull();
   });
 
+  it('never wipes a session started while an invalidation was still finishing', async () => {
+    const { fetchImpl } = sessionFetch(['tok-1']);
+    await ensureSessionToken(fetchImpl, NOW);
+    let releaseDelete: () => void = () => undefined;
+    jest
+      .requireMock<{ deleteItemAsync: jest.Mock }>('expo-secure-store')
+      .deleteItemAsync.mockImplementationOnce(() => new Promise<void>((done) => (releaseDelete = done)));
+    const first = invalidateSession('tok-1');
+    // While the keychain delete is still running, a concurrent 401 on the same token sees it gone and another
+    // request starts a new session.
+    await invalidateSession('tok-1');
+    useCredentials.setState({ token: 'tok-2', expiresAt: NOW + 900_000 });
+    releaseDelete();
+    await first;
+    expect(useCredentials.getState().token).toBe('tok-2');
+  });
+
   it('builds version-4 UUIDs', () => {
     expect(randomUuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(randomUuid()).not.toBe(randomUuid());

@@ -28,7 +28,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      # No dependency lifecycle scripts in CI (only @parcel/watcher and macOS fsevents have one; checks need neither).
+      - run: npm ci --ignore-scripts
       - run: npx tsc --noEmit
       - run: npx expo lint
       - run: npx jest --ci

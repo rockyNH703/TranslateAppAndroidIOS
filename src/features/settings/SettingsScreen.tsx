@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
+import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { useState } from 'react';
 import { Alert, Platform, type AlertButton } from 'react-native';
 
@@ -61,6 +62,15 @@ const THEME_OPTIONS: readonly SegmentOption<ThemePreference>[] = [
  */
 function liveCapabilities(mode: ServiceMode): ServiceCapabilities {
   return getTranslationService().capabilities;
+}
+
+/** Whether "Keep speech on this phone" can be honoured: the phone recognises speech without a network service. */
+function supportsOnDeviceSpeech(): boolean {
+  try {
+    return ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
+  } catch {
+    return false;
+  }
 }
 
 function rateLabel(rate: number): string {
@@ -216,7 +226,11 @@ export function SettingsScreen() {
         {voicesOpen ? voiceOptionRows(voiceList, current, targetName, pickVoice) : null}
         <ToggleRow
           title="Keep speech on this phone"
-          subtitle="Use on-device recognition when the phone supports it"
+          subtitle={
+            supportsOnDeviceSpeech()
+              ? 'Recognise speech on this phone instead of sending it to a service'
+              : "This phone can't do this offline: speech goes to Apple or Google instead"
+          }
           value={onDeviceSpeech}
           onValueChange={(value) => update({ onDeviceSpeech: value })}
         />
@@ -233,7 +247,11 @@ export function SettingsScreen() {
           title="Save history"
           subtitle="Keep your translations on this phone"
           value={saveHistory}
-          onValueChange={(value) => update({ saveHistory: value })}
+          onValueChange={(value) => {
+            update({ saveHistory: value });
+            // History off keeps nothing new; stored speech audio goes too (entries stay until Clear history).
+            if (!value) clearSpeechCache();
+          }}
         />
         <ActionRow
           title="Clear history"
