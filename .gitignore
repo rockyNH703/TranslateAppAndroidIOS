@@ -41,3 +41,28 @@ example
 # generated native folders
 /ios
 /android
+
+# env files (only the example is committed)
+.env
+.env.*
+!.env.example
+
+# third-party design reference (DraftScreens Glossa previews; not ours to redistribute)
+design/glossa-reference/
+
+# owner's local setup notes
+git_setup.txt
+
+# tests and build outputs
+coverage/
+build-artifacts/
+*.apk
+*.aab
+*.ipa
+
+# API notes containing credentials (never commit)
+ollalink_apis.txt
+*.secret.txt
+
+# Shared multi-session coordination notes (local to this machine)
+.claude-coordination/
