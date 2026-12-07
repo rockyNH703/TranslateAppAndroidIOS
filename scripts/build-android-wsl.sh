@@ -100,7 +100,9 @@ cd "$APP"
 npm ci --no-audit --no-fund
 npx expo prebuild --platform android --clean --no-install
 cd android
-./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures="$ARCHS"
+# Bounded parallelism: an unbounded native build exhausted the PC's memory (WSL shares it with Windows).
+./gradlew assembleRelease --no-daemon --console=plain --max-workers="${GRADLE_WORKERS:-4}" \
+  -PreactNativeArchitectures="$ARCHS"
 
 VERSION=$(node -p 'require("../package.json").version')
 APK="$OUT_DIR/translate-$VERSION-$COMMIT-release.apk"

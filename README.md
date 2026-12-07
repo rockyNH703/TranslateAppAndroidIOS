@@ -144,8 +144,8 @@ EAS builds run in demo mode until they know the gateway's address. Once the gate
 for each environment (it is a public address, not a secret; never put the provider key in the app):
 
 ```bash
-npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://<gateway-host> --environment preview --visibility plaintext
-npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://<gateway-host> --environment production --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://translate.namahos.com --environment preview --visibility plaintext
+npx eas-cli@latest env:set --name EXPO_PUBLIC_API_BASE_URL --value https://translate.namahos.com --environment production --visibility plaintext
 ```
 
 ### iOS (local, macOS only)
