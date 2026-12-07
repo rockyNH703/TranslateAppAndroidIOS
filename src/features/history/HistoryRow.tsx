@@ -170,6 +170,7 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   body: { flex: 1, gap: 2 },
-  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // Wraps "Demo" under the pair and time on narrow screens instead of cutting the time off.
+  metaLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   meta: { flexShrink: 1 },
 }));

@@ -88,7 +88,8 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="muted" numberOfLines={2}>
+          // Muted text is 4.3:1 on the accent-soft selected fill, so selected rows use the full text colour.
+          <Text variant="caption" tone={selected ? 'default' : 'muted'} numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
@@ -148,7 +149,8 @@ export function SectionHeader({ title, right, style }: { title: string; right?: 
 
 const useStyles = makeStyles((t) => ({
   group: { overflow: 'hidden' },
-  divider: { height: 1, backgroundColor: t.colors.border },
+  // Glossa insets hairlines on both sides.
+  divider: { height: 1, marginRight: 16, backgroundColor: t.colors.border },
   row: {
     minHeight: 56,
     paddingHorizontal: 16,

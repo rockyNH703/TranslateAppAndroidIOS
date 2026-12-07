@@ -1,5 +1,6 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { speechLocale } from '@/features/languages/catalog';
 import type { LanguageCode } from '@/services/api/types';
@@ -178,6 +179,14 @@ export function useSpeechRecognizer({ language, onFinal }: UseSpeechRecognizerOp
     },
     [],
   );
+
+  // The microphone is never left open behind the app: going to the background ends recognition.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'background' && activeRef.current) ExpoSpeechRecognitionModule.abort();
+    });
+    return () => subscription.remove();
+  }, []);
 
   return { ...state, start, startIn, stop, reset };
 }

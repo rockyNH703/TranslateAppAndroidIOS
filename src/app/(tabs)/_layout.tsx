@@ -10,7 +10,8 @@ import { TabBar } from '@/components/navigation/TabBar';
 export default function TabsLayout() {
   return (
     <Tabs style={styles.tabs}>
-      <TabSlot />
+      {/* TabSlot's container is flexShrink 0, so on web a long screen pushed the tab bar off the bottom. */}
+      <TabSlot style={styles.slot} />
       <TabBar />
       <TabList style={styles.hidden}>
         <TabTrigger name="index" href="/" />
@@ -24,5 +25,6 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabs: { flex: 1 },
+  slot: { flexShrink: 1, minHeight: 0 },
   hidden: { display: 'none' },
 });

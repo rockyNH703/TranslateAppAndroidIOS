@@ -18,7 +18,7 @@ src/
   components/ui/          The shared component kit (below). components/icons.tsx: the only icon import point.
   components/navigation/  TabBar (Glossa bar with the raised microphone)
   services/api/           Domain types, TranslationService interface, mock + HTTP adapters, HTTP client, errors
-  services/speech/        Text-to-speech (expo-speech)
+  services/speech/        Speech: gateway TTS (expo-audio) with OS-voice fallback, realtime ASR socket + PCM helpers
   services/storage/       SQLite key-value storage for zustand persist (web: localStorage)
   store/                  zustand stores: settings, history, saved, conversation (session), draft (session)
   theme/                  tokens.ts, ThemeProvider (useTheme), makeStyles, fontStyle, font registration
@@ -91,8 +91,8 @@ from tokens and `t.colors`. No inline colour literals, no new component library.
   `accessibilityActions` for secondary actions (delete, save); Reduce Motion is respected (Reanimated
   `useReducedMotion`); Dynamic Type is allowed (display sizes are capped).
 - **States:** loading, error (with recovery), empty and offline/not-configured states are designed, not left blank.
-- **Honesty:** nothing pretends to work. Mock results are labelled "Demo"; speech recognition uses the device
-  recognizer and reports "unavailable"/"denied" truthfully; features waiting for the backend say so.
+- **Honesty:** nothing pretends to work. Mock results are labelled "Demo"; speech recognition (gateway realtime, or
+  the device recognizer in demo mode) reports "unavailable"/"denied"/"busy" truthfully; features waiting for the backend say so.
 - **Performance:** FlashList for long lists with memoised rows; no work in render that belongs in a store or hook;
   restrained motion (transform/opacity, interruptible); no new dependencies without the owner's agreement.
 - **Platform conventions:** native stack back gestures (iOS) and the Android back button work everywhere; modals use

@@ -106,7 +106,8 @@ function QuickTile({ icon, label, hint, onPress }: QuickTileProps) {
   return (
     <Card onPress={onPress} accessibilityLabel={label} accessibilityHint={hint} style={styles.tile}>
       <Icon icon={icon} size={22} color={colors.accent} />
-      <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+      {/* 13pt fits "Conversation" in a third of a 390pt screen; native shrinks it further on 320pt screens. */}
+      <Text variant="caption" weight="500" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {label}
       </Text>
     </Card>
@@ -115,6 +116,6 @@ function QuickTile({ icon, label, hint, onPress }: QuickTileProps) {
 
 const useStyles = makeStyles(() => ({
   tiles: { flexDirection: 'row', gap: layout.cardGap },
-  tile: { flex: 1, minHeight: 76, gap: 10, paddingHorizontal: 12, paddingVertical: 14 },
+  tile: { flex: 1, minHeight: 76, gap: 10, paddingHorizontal: 10, paddingVertical: 14 },
   samples: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 }));

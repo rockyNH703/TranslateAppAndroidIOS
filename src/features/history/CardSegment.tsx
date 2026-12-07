@@ -38,5 +38,5 @@ const useStyles = makeStyles((t) => ({
   },
   top: { borderTopWidth: 1, borderTopLeftRadius: radii.card, borderTopRightRadius: radii.card },
   bottom: { borderBottomWidth: 1, borderBottomLeftRadius: radii.card, borderBottomRightRadius: radii.card },
-  divider: { height: 1, marginLeft: layout.cardPadding, backgroundColor: t.colors.border },
+  divider: { height: 1, marginHorizontal: layout.cardPadding, backgroundColor: t.colors.border },
 }));

@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { makeStyles } from '@/theme/makeStyles';
 
+import { useGatewayInputLevel } from './useGatewaySpeechRecognizer';
 import { normalizeLevel } from './useSpeechRecognizer';
 
 export const BAR_COUNT = 28;
@@ -29,7 +30,7 @@ export interface WaveformProps {
 }
 
 /**
- * Input level meter driven by the recognizer's own volume events (sampled every 100 ms by the native module),
+ * Input level meter driven by the recognizer's volume events (the native module's, or the gateway stream's PCM),
  * so silence advances as flat bars. Bars not reached yet are dimmed. Decorative: the status line carries the state.
  */
 export function Waveform({ active }: WaveformProps) {
@@ -40,6 +41,10 @@ export function Waveform({ active }: WaveformProps) {
   useSpeechRecognitionEvent('start', () => setLevels([]));
   useSpeechRecognitionEvent('volumechange', (event) => {
     if (!reduceMotion) setLevels((current) => pushLevel(current, normalizeLevel(event.value)));
+  });
+  // The gateway recognizer reports levels from the PCM it streams (about every 100 ms).
+  useGatewayInputLevel((level) => {
+    if (!reduceMotion) setLevels((current) => pushLevel(current, level));
   });
 
   const live = active && !reduceMotion ? levels : [];

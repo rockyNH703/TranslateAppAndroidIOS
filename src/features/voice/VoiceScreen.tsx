@@ -20,7 +20,8 @@ import { layout, radii } from '@/theme/tokens';
 
 import { MicButton } from './MicButton';
 import { RecognizerNotice } from './RecognizerNotice';
-import { useSpeechRecognizer, type RecognizerStatus } from './useSpeechRecognizer';
+import { useRecognizer } from './useRecognizer';
+import type { RecognizerStatus } from './useSpeechRecognizer';
 import { VoiceTranslationCard } from './VoiceTranslationCard';
 import { Waveform } from './Waveform';
 
@@ -36,7 +37,8 @@ function typeInstead(spoken: string): void {
 }
 
 /**
- * Full-screen voice translation. Speech-to-text is the device recognizer; it needs a concrete language, so
+ * Full-screen voice translation. Speech-to-text is the gateway's live recognizer (or the device recognizer in demo
+ * mode); it needs a concrete language, so
  * "Detect language" falls back to the first of the person's languages.
  */
 export function VoiceScreen() {
@@ -78,7 +80,7 @@ function VoiceSession({ language, canSwap }: VoiceSessionProps) {
   const styles = useStyles();
   const target = useSettings((state) => state.target);
   const formal = useSettings((state) => state.formal);
-  const { status, transcript, interim, canAskAgain, errorMessage, start, stop } = useSpeechRecognizer({ language });
+  const { status, transcript, interim, canAskAgain, errorMessage, start, stop } = useRecognizer({ language });
   const listening = status === 'listening';
 
   // The person tapped a microphone to get here, so listening starts at once.

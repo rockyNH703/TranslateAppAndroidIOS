@@ -171,7 +171,8 @@ const LanguageRow = memo(function LanguageRow({ language, selected, isFirst, isL
           {language.name}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="muted" numberOfLines={1}>
+          // Selected: muted is 4.3:1 on accent-soft. Left-aligned so RTL native names (العربية) stay in the column.
+          <Text variant="caption" tone={selected ? 'default' : 'muted'} align="left" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}

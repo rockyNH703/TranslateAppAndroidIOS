@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
-import { useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useEffect, useRef, useState } from 'react';
 
-import { useSpeechRecognizer } from '@/features/voice/useSpeechRecognizer';
+import { useRecognizer } from '@/features/voice/useRecognizer';
 import { haptic } from '@/platform/haptics';
 import { toUserFacingError } from '@/services/api/errors';
 import { getTranslationService } from '@/services/api/translationService';
@@ -55,16 +54,6 @@ export function useConversationSession() {
   // Read when a translation lands: reading it aloud while someone speaks would feed the microphone.
   const micLive = useRef(false);
 
-  useSpeechRecognitionEvent('start', () => {
-    micLive.current = true;
-  });
-  useSpeechRecognitionEvent('end', () => {
-    micLive.current = false;
-  });
-  useSpeechRecognitionEvent('error', () => {
-    micLive.current = false;
-  });
-
   useEffect(() => {
     useConversation.getState().setLanguages(me, them);
   }, [me, them]);
@@ -102,13 +91,18 @@ export function useConversationSession() {
     }
   }
 
-  const recognizer = useSpeechRecognizer({
+  const recognizer = useRecognizer({
     language: languageOf(speaker),
     onFinal: (text) => {
       const turn = useConversation.getState().addTurn(speaker, text);
       void translateTurn(turn.id, speaker, text);
     },
   });
+
+  const listening = recognizer.status === 'listening';
+  useEffect(() => {
+    micLive.current = listening;
+  }, [listening]);
 
   function toggleMic(who: Speaker) {
     if (recognizer.status === 'requesting') return;

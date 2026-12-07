@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { ArrowLeftRight } from '@/components/icons';
 import { IconButton } from '@/components/ui/Button';
@@ -10,6 +10,9 @@ import type { LanguageCode, SourceLanguage } from '@/services/api/types';
 import { useSettings } from '@/store/settings';
 import { makeStyles } from '@/theme/makeStyles';
 import { elevation, radii, sizes } from '@/theme/tokens';
+
+/** Below this window width half of the bar cannot fit a long name (Portuguese) and its code tag. */
+const COMPACT_WIDTH = 360;
 
 export interface LanguageBarProps {
   /** Language the last result detected, when the source is "Detect language". */
@@ -54,9 +57,11 @@ interface LanguageButtonProps {
 
 function LanguageButton({ side, code, detected }: LanguageButtonProps) {
   const styles = useStyles();
+  const compact = useWindowDimensions().width < COMPACT_WIDTH;
   const auto = code === 'auto';
-  const tag = auto ? detected : code;
-  const name = auto ? 'Detect language' : (getLanguage(code)?.name ?? code);
+  // Compact: the code tag repeats the name, so it goes; with auto-detect it names the detected language, so it stays.
+  const tag = auto ? detected : compact ? undefined : code;
+  const name = auto ? (compact ? 'Detect' : 'Detect language') : (getLanguage(code)?.name ?? code);
   const spoken = auto ? (detected ? `Detect language, ${languageLabel(detected)} detected` : 'Detect language') : languageLabel(code);
 
   return (
