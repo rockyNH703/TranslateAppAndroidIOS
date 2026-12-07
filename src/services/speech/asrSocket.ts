@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { joinUrl } from '@/services/api/httpClient';
 import { logWarn } from '@/utils/log';
+import { ownValue } from '@/utils/ownValue';
 
 /**
  * Client for the gateway's realtime speech recognition (contract v1, NVIDIA Nemotron behind the gateway):
@@ -79,7 +80,7 @@ const SERVER_FAILURES: Readonly<Record<string, AsrFailure>> = {
 };
 
 function failureFor(code: number, serverError: string | null, opened: boolean): AsrFailure | null {
-  const fromServer = serverError ? SERVER_FAILURES[serverError] : undefined;
+  const fromServer = serverError ? ownValue(SERVER_FAILURES, serverError) : undefined;
   if (fromServer) return fromServer;
   if (code === ASR_CLOSE.busy) return 'busy';
   if (code === ASR_CLOSE.policy) return 'unauthorized';

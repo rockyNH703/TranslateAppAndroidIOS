@@ -1,5 +1,7 @@
 import type { ZodType } from 'zod';
 
+import { ownValue } from '@/utils/ownValue';
+
 import { ApiError } from './errors';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -79,7 +81,7 @@ function errorForStatus(status: number, retryAfterHeader: string | null, details
   const retryAfterMs =
     parseRetryAfter(retryAfterHeader) ?? (details.retryAfter !== undefined ? details.retryAfter * 1000 : undefined);
   const options = { status, serverCode: details.code, retryAfterMs };
-  const mapped = details.code ? SERVER_CODE_MAP[details.code] : undefined;
+  const mapped = details.code ? ownValue(SERVER_CODE_MAP, details.code) : undefined;
   if (mapped) return new ApiError(mapped, message, options);
   if (status === 401 || status === 403) return new ApiError('unauthorized', message, options);
   if (status === 408) return new ApiError('timeout', message, options);

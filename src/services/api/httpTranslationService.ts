@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AppConfig } from '@/config/env';
 import { getLanguage } from '@/features/languages/catalog';
 import { ensureSessionToken, invalidateSession } from '@/services/gatewaySession';
+import { ownValue } from '@/utils/ownValue';
 
 import { ApiError, isApiError } from './errors';
 import { requestJson, type JsonRequest } from './httpClient';
@@ -47,7 +48,7 @@ const languagesResponseSchema = z.object({
 const FROM_PROVIDER: Readonly<Record<string, LanguageCode>> = { pt: 'pt-BR', zh: 'zh-Hans' };
 
 export function fromProviderLanguage(code: string): LanguageCode {
-  return FROM_PROVIDER[code] ?? code;
+  return ownValue(FROM_PROVIDER, code) ?? code;
 }
 
 export interface HttpServiceOptions {
