@@ -56,6 +56,7 @@ git_setup.txt
 # tests and build outputs
 coverage/
 build-artifacts/
+build-output/
 *.apk
 *.aab
 *.ipa

@@ -42,13 +42,21 @@ Stores hydrate synchronously at launch (SQLite `getItemSync`) so there is no fla
 
 ## Services and the API boundary
 
-- Screens call `getTranslationService()` only (via hooks). It returns the **mock** adapter unless
-  `EXPO_PUBLIC_API_MODE=http`.
+- Screens call `getTranslationService()` only (via hooks). `resolveServiceMode()` picks the **gateway** adapter when
+  `EXPO_PUBLIC_API_BASE_URL` is set (https only in release builds) and `EXPO_PUBLIC_API_MODE` is not `mock`; otherwise
+  the **mock** adapter.
 - `mockTranslationService.ts`: hand-checked sample phrases (en, pt-PT, es, fr, de, it, ja, sv) and an obviously fake
   `[PT] your text` result for anything else. Every mock result has `isDemo: true`, and the UI shows a "Demo" badge.
-- `httpTranslationService.ts`: the real adapter. It is intentionally not wired, because the backend docs are not
-  available yet and endpoints must not be invented. It throws `ApiError('not_configured')`. See `docs/API_INTEGRATION.md`.
+- `httpTranslationService.ts`: the gateway adapter (contract v1, `docs/API_INTEGRATION.md`): `POST /v1/translate`,
+  `GET /v1/languages`; app codes go out as-is, provider codes come back through `fromProviderLanguage` (pt → pt-BR,
+  zh → zh-Hans). Any 401 starts one new session (`gatewaySession.ts`, compare-and-clear) and retries once.
+- `gatewaySession.ts` + `credentials.ts`: anonymous short-lived session tokens from `POST /v1/session`, stored in the
+  Keychain / Keystore (`secureStore.ts`), refreshed when under 60 s remain.
+- `services/speech/`: `gatewayTts.ts` (MP3 voices, bounded cache only while history is on), `asrSocket.ts` + `pcm.ts`
+  (realtime recognition: 16 kHz PCM16 frames over `WS /v1/asr/realtime`), `tts.ts` (gateway voice with OS-voice
+  fallback). `features/voice/useRecognizer.ts` picks the gateway or the device recognizer ("Keep speech on this phone").
 - `httpClient.ts` (`requestJson`): timeout, cancellation, status → `ApiError` mapping, zod validation of every response.
+  Lookup tables keyed by server data use `utils/ownValue.ts` (own keys only).
 - Errors become copy through `toUserFacingError()` (plain, calm, names the problem and the way out).
 
 ## Design tokens (src/theme/tokens.ts)

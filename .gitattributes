@@ -1,0 +1,2 @@
+# Shell scripts run in WSL/Linux: keep LF even when Windows checkouts convert other files to CRLF.
+*.sh text eol=lf

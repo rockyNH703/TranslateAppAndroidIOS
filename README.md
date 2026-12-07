@@ -28,17 +28,22 @@ Not in this build: camera/OCR, documents, dictionary, offline language packs, ac
 
 ## How translation works today
 
-The app is written against its own service interface (`src/services/api/types.ts`) with two adapters:
+The app is written against its own service interface (`src/services/api/types.ts`) with two adapters, chosen by
+whether the build knows a gateway address (`EXPO_PUBLIC_API_BASE_URL`):
 
-- **Demo adapter (active now):** ten hand-checked travel phrases translate for real in eight languages; anything else
-  shows an obvious `[XX] text` placeholder and every result carries a "Demo" badge.
-- **Gateway adapter (next):** the shared TranslateApp gateway (being built by the web/desktop session) will hold the
-  OllaLink partner key server-side and give the app short-lived tokens. The OllaLink request/response contract has
-  already been verified against the live service; the app switches over once the gateway contract is published and
-  deployed. The app never contains the partner key.
+- **Demo adapter (no gateway address):** ten hand-checked travel phrases translate for real in eight languages;
+  anything else shows an obvious `[XX] text` placeholder and every result carries a "Demo" badge. Speech uses the
+  phone's recogniser and voices.
+- **Gateway adapter (gateway address set):** talks to the shared TranslateApp gateway (`F:\TranslateAppGateway`,
+  contract v1 in `docs/API_INTEGRATION.md`). The gateway holds the OllaLink partner key server-side and gives the app
+  short-lived session tokens, kept in the Keychain / Keystore. Translation, the language list, read-aloud voices
+  (MP3, cached on the phone only while history is on) and live speech recognition (16 kHz PCM over a WebSocket) all go
+  through it; "Keep speech on this phone" switches recognition back to the phone. The app never contains the key.
 
-Speech-to-text currently uses the phone's recogniser and read-aloud uses the phone's voices; both move to the
-gateway's streaming ASR and voices when it is live (same screens, different engine).
+Status: the gateway adapter passes the live contract test against a locally running gateway
+(`GATEWAY_URL=http://localhost:8787 npx jest src/services/__tests__/gateway.integration.test.ts`: session, languages,
+translate, auto-detect, unsupported language, voice MP3, live speech transcript, React Native WebSocket origin). The
+gateway is not deployed yet, so release builds run in demo mode until its HTTPS address is set (see EAS below).
 
 ## Stack
 
@@ -55,7 +60,8 @@ second component system; the app has its own small kit (`src/components/ui`).
 ## Requirements
 
 - Node.js 22.13+ or 24.3+ (tested with 24.19), npm 11
-- Android: JDK 17, Android SDK (platform 36, build-tools 36); Gradle downloads the pinned NDK/CMake on first build
+- Android: JDK 17, Android SDK platform 37, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1 (React Native 0.88).
+  On Windows, use the WSL2 build below: native build paths exceed Windows' 260-character limit
 - iOS: a Mac with Xcode for local builds, or an Expo account for EAS cloud builds
 
 ## Setup
@@ -91,7 +97,22 @@ Results of the last full run: `docs/TEST_REPORT.md`.
 
 ## Build
 
-### Android (local, Windows/macOS/Linux)
+### Android on Windows (WSL2, no admin rights needed)
+
+React Native's native build writes object paths longer than 260 characters, which a Windows build only survives with
+the admin-only long-paths setting. `scripts/build-android-wsl.sh` builds inside WSL2 instead. It installs its own JDK,
+Node and Android SDK/NDK under `/opt/translate-build` (checksum-verified, nothing system-wide), builds a fresh clone of
+the committed code (so untracked local files never reach the build) and writes the APK and its SHA-256 to
+`build-output/`:
+
+```bash
+wsl -d Ubuntu-24.04 -- bash /mnt/f/TranslateAppAndroidIOS/scripts/build-android-wsl.sh
+# options: ARCHS=arm64-v8a (phone-only, faster)   EXPO_PUBLIC_API_BASE_URL=https://<gateway> (live build)
+```
+
+The first run downloads about 3 GB of tools and dependencies; later runs reuse them.
+
+### Android (local, macOS/Linux)
 
 ```bash
 npx expo prebuild --platform android        # generates android/ from app.config.ts (git-ignored)
@@ -153,6 +174,12 @@ redistribute; the app re-implements the look in its own code without the kit's i
 
 - No secrets in the repository, the bundle or `EXPO_PUBLIC_*` variables; the OllaLink notes file in the project root
   is git-ignored. AI provider credentials belong to the gateway's server-side configuration only.
-- Session tokens (once the gateway exists) are kept in the iOS Keychain / Android Keystore.
+- Gateway session tokens are kept in the iOS Keychain / Android Keystore (this device only); release builds accept only
+  an HTTPS gateway.
 - All responses are validated with Zod; network calls time out and can be cancelled.
-- Android permissions: internet, microphone, vibration.
+- Android permissions: internet, microphone, vibration (storage, overlay and biometric permissions are blocked);
+  Android cloud backup is off, so history and saved phrases stay on the phone.
+- Links from outside the app can open screens but never start the microphone; Erase all also rebuilds the database
+  file and deletes stored speech audio.
+- CI on every push (`.github/workflows/ci.yml`): typecheck, lint, tests, `npm audit` (production, high), gitleaks over
+  the full history. Audit ledger and decisions: `.claude-coordination/` (local).
