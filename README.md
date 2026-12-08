@@ -10,6 +10,14 @@ Part of TranslateApp: Codebase 1 (web, Windows, macOS) lives in `F:\TanslateAppW
 same design token names (`src/theme/tokens.ts`) and will use one shared backend gateway that holds the AI provider
 credentials (`docs/API_INTEGRATION.md`). Cross-session coordination notes: `.claude-coordination/` (local, git-ignored).
 
+**Source of truth (web-first, owner directive 2026-12-08):** the web app is the master implementation. Product scope,
+features and per-platform status live in
+[PROJECT_SPEC.md](https://github.com/rockyNH703/TranslateAppWebWinMacos/blob/main/PROJECT_SPEC.md), and the visual
+language, tokens and the Android/iOS adaptations in
+[DESIGN_SYSTEM.md](https://github.com/rockyNH703/TranslateAppWebWinMacos/blob/main/DESIGN_SYSTEM.md) (§9 lists the
+known mobile divergences to re-sync). Read both before changing this app. Mobile UI work is frozen except fixes until
+web is marked final in PROJECT_SPEC; no copies of these files are kept here.
+
 ## Features
 
 | Area | What it does |

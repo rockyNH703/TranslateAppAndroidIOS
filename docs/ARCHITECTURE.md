@@ -1,5 +1,10 @@
 # Architecture and UI conventions
 
+> Web-first: design and product decisions come from the shared
+> [DESIGN_SYSTEM.md](https://github.com/rockyNH703/TranslateAppWebWinMacos/blob/main/DESIGN_SYSTEM.md) and
+> [PROJECT_SPEC.md](https://github.com/rockyNH703/TranslateAppWebWinMacos/blob/main/PROJECT_SPEC.md); where this
+> file and DESIGN_SYSTEM.md disagree, DESIGN_SYSTEM.md wins and the difference is a re-sync item.
+
 One Expo (SDK 58, React Native 0.88, New Architecture, React Compiler on) + TypeScript codebase for Android and iOS.
 Visual identity: the Glossa translation-app design language (off-white page, white hairline cards, one ink
 translation card per screen, a single vermilion accent, Fraunces / Onest / Geist Mono).
